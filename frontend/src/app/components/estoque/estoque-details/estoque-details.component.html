@@ -1,127 +1,33 @@
-<div
-  class="modal-overlay"
-  *ngIf="modalAberto"
-  (click)="fecharModal()"
->
-
-  <div
-    class="estoque-modal"
-    (click)="$event.stopPropagation()"
-  >
-
-    <!-- =========================
-         CABEÇALHO
-    ========================== -->
-
+<div class="modal-overlay" *ngIf="modalAberto" (click)="fecharModal()">
+  <form class="estoque-modal" (click)="$event.stopPropagation()" (ngSubmit)="salvar()">
     <div class="modal-header">
-
-      <h2>
-        {{ modoEdicao ? 'Editar Produto' : 'Novo Produto' }}
-      </h2>
-
-      <button
-        class="btn-fechar"
-        (click)="fecharModal()"
-      >
-        ×
-      </button>
-
+      <h2>{{ modoEdicao ? 'Editar lote' : 'Novo lote' }}</h2>
+      <button type="button" class="btn-fechar" aria-label="Fechar" (click)="fecharModal()">×</button>
     </div>
-
-
-    <!-- =========================
-         CORPO
-    ========================== -->
-
     <div class="modal-body">
-
-      <!-- NOME -->
-
       <div class="campo">
-
-        <label>Produto</label>
-
-        <input
-          type="text"
-          [(ngModel)]="produto.nome"
-          placeholder="Digite o nome do produto"
-        >
-
+        <label for="batchCode">Código do lote</label>
+        <input id="batchCode" name="batchCode" [(ngModel)]="lote.batchCode" maxlength="20" required placeholder="Ex.: LT-2026-001">
       </div>
-
-
-      <!-- CATEGORIA -->
-
       <div class="campo">
-
-        <label>Categoria</label>
-
-        <input
-          type="text"
-          [(ngModel)]="produto.categoria"
-          placeholder="Digite a categoria"
-        >
-
+        <label for="productId">Produto</label>
+        <select id="productId" name="productId" [(ngModel)]="lote.productId" required>
+          <option [ngValue]="0" disabled>Selecione um produto</option>
+          <option *ngFor="let produto of produtos" [ngValue]="produto.id">{{ produto.name }} — {{ produto.category }}</option>
+        </select>
       </div>
-
-
-      <!-- QUANTIDADE -->
-
       <div class="campo">
-
-        <label>Quantidade</label>
-
-        <input
-          type="number"
-          [(ngModel)]="produto.quantidade"
-          placeholder="Digite a quantidade"
-          min="0"
-        >
-
+        <label for="quantity">Quantidade</label>
+        <input id="quantity" name="quantity" type="number" [(ngModel)]="lote.quantity" min="1" step="1" required>
       </div>
-
-
-      <!-- VALOR -->
-
       <div class="campo">
-
-        <label>Valor</label>
-
-        <input
-          type="number"
-          [(ngModel)]="produto.valor"
-          placeholder="Digite o valor"
-          min="0"
-          step="0.01"
-        >
-
+        <label for="expirationAt">Validade</label>
+        <input id="expirationAt" name="expirationAt" type="date" [(ngModel)]="lote.expirationAt" [min]="'2026-11-27'" required>
       </div>
-
     </div>
-
-
-    <!-- =========================
-         RODAPÉ
-    ========================== -->
-
     <div class="modal-footer">
-
-      <button
-        class="btn-cancelar"
-        (click)="fecharModal()"
-      >
-        Cancelar
-      </button>
-
-      <button
-        class="btn-salvar"
-        (click)="salvar()"
-      >
-        Salvar
-      </button>
-
+      <button type="button" class="btn-cancelar" (click)="fecharModal()">Cancelar</button>
+      <button type="submit" class="btn-salvar">Salvar lote</button>
     </div>
-
-  </div>
-
+  </form>
 </div>

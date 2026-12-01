@@ -1,41 +1,40 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../../core/services/api';
 
-// Interface ajustada conforme os DTOs do teu Spring Boot
 export interface Produto {
-  id?: string;
+  id?: number;
   name: string;
-  description?: string;
-  barCode?: string;
-  category?: string;
+  description: string;
+  barcode: string;
+  category: string;
+  minimumStock: number;
+  active: boolean;
   salePrice: number;
-  costPrice?: number;
-  status?: 'Ativo' | 'Inativo';
+  costPrice: number;
+  unitType?: string;
+  productType?: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ProdutoService {
-  private http = inject(HttpClient);
-  
-  // Endpoint do teu ProductController (ajuste a URL se for diferente)
-  private apiUrl = 'http://localhost:8081/products'; 
+  private readonly http = inject(HttpClient);
+  API = `${API_BASE_URL}/product`;;
 
   getAllProducts(): Observable<Produto[]> {
-    return this.http.get<Produto[]>(this.apiUrl);
+    return this.http.get<Produto[]>(this.API);
   }
 
-  createProduct(produto: Produto): Observable<void> {
-    return this.http.post<void>(this.apiUrl, produto);
+  createProduct(produto: Produto): Observable<Produto> {
+    return this.http.post<Produto>(this.API, produto);
   }
 
-  updateProduct(id: string, produto: Produto): Observable<Produto> {
-    return this.http.put<Produto>(`${this.apiUrl}/${id}`, produto);
+  updateProduct(id: number, produto: Produto): Observable<Produto> {
+    return this.http.put<Produto>(`${this.API}/${id}`, produto);
   }
 
-  deleteProduct(id: string): Observable<boolean> {
-    return this.http.delete<boolean>(`${this.apiUrl}/${id}`);
+  deleteProduct(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.API}/${id}`);
   }
 }

@@ -1,154 +1,176 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-// Ajuste o caminho do serviço de produtos se necessário
-import { ProdutoService, Produto } from '../../../services/produtos/produto.service';
+import { Produto, ProdutoService } from '../../../services/produtos/produto.service';
 
 @Component({
   selector: 'app-lista-produtos',
   standalone: true,
-  imports: [
-    CommonModule,  // Necessário para *ngIf, *ngFor e ngClass
-    FormsModule    // Necessário para [(ngModel)] nos inputs do modal
-  ],
+  imports: [CommonModule, FormsModule],
   templateUrl: './lista-produtos.component.html',
   styleUrl: './lista-produtos.component.scss'
 })
 export class ListaProdutosComponent implements OnInit {
+  private readonly produtoService = inject(ProdutoService);
 
   produtos: Produto[] = [];
-  showModal: boolean = false;
-  showDeleteModal: boolean = false;
-  modoEdicao: boolean = false;
-  produtoParaExcluir: Produto | null = null;
-
-  // Signal para vincular ao input de busca do topo
-  termoBusca = signal<string>('');
-
-  // Objeto vinculado aos campos [(ngModel)] do modal
-  novoProduto: Produto = {
-    name: '',
-    description: '',
-    salePrice: 0,
-    costPrice: 0,
-    status: 'Ativo'
-  };
-
-  constructor(private produtoService: ProdutoService) {}
+  termoBusca = '';
+  carregando = true;
+  salvando = false;
+  erro = '';
+  erroFormulario = '';
+  modalAberto = false;
+  modalStatusAberto = false;
+  modoEdicao = false;
+  produtoParaAlterarStatus: Produto | null = null;
+  produto: Produto = this.novoProdutoVazio();
+  paginaAtual = 1;
+  readonly itensPorPagina = 7;
 
   ngOnInit(): void {
     this.carregarProdutos();
   }
 
-  // Filtra os produtos em tempo real com base no que for digitado na busca
-  produtosFiltrados = computed(() => {
-    const termo = this.termoBusca().toLowerCase().trim();
-    if (!termo) {
-      return this.produtos;
-    }
-    return this.produtos.filter(p =>
-      p.name?.toLowerCase().includes(termo) ||
-      p.barCode?.toLowerCase().includes(termo) ||
-      p.category?.toLowerCase().includes(termo)
+  get produtosFiltrados(): Produto[] {
+    const termo = this.termoBusca.trim().toLocaleLowerCase('pt-BR');
+    if (!termo) return this.produtos;
+
+    return this.produtos.filter(item =>
+      item.name.toLocaleLowerCase('pt-BR').includes(termo) ||
+      item.barcode.toLocaleLowerCase('pt-BR').includes(termo) ||
+      item.category.toLocaleLowerCase('pt-BR').includes(termo)
     );
-  });
+  }
+
+  get totalPaginas(): number {
+    return Math.max(1, Math.ceil(this.produtosFiltrados.length / this.itensPorPagina));
+  }
+
+  get paginas(): number[] {
+    return Array.from({ length: this.totalPaginas }, (_, index) => index + 1);
+  }
+
+  get produtosDaPagina(): Produto[] {
+    const inicio = (this.paginaAtual - 1) * this.itensPorPagina;
+    return this.produtosFiltrados.slice(inicio, inicio + this.itensPorPagina);
+  }
 
   carregarProdutos(): void {
+    this.carregando = true;
+    this.erro = '';
     this.produtoService.getAllProducts().subscribe({
-      next: (dados) => this.produtos = dados,
-      error: (err) => console.error('Erro ao carregar produtos:', err)
+      next: produtos => {
+        this.produtos = produtos;
+        this.paginaAtual = Math.min(this.paginaAtual, this.totalPaginas);
+        this.carregando = false;
+      },
+      error: () => {
+        this.erro = 'Não foi possível carregar os produtos. Verifique se o backend está ativo.';
+        this.carregando = false;
+      }
     });
+  }
+
+  buscar(termo: string): void {
+    this.termoBusca = termo;
+    this.paginaAtual = 1;
   }
 
   abrirModal(): void {
     this.modoEdicao = false;
-    this.novoProduto = {
-      name: '',
-      description: '',
-      salePrice: 0,
-      costPrice: 0,
-      status: 'Ativo'
-    };
-    this.showModal = true;
+    this.erroFormulario = '';
+    this.produto = this.novoProdutoVazio();
+    this.modalAberto = true;
   }
 
-  abrirModalEdicao(produto: Produto): void {
+  editarProduto(produto: Produto): void {
     this.modoEdicao = true;
-    this.novoProduto = { ...produto };
-    this.showModal = true;
-  }
-
-  abrirModalExclusao(produto: Produto): void {
-    this.produtoParaExcluir = produto;
-    this.showDeleteModal = true;
+    this.erroFormulario = '';
+    this.produto = { ...produto };
+    this.modalAberto = true;
   }
 
   fecharModal(): void {
-    this.showModal = false;
-    this.modoEdicao = false;
-  }
-
-  fecharModalExclusao(): void {
-    this.showDeleteModal = false;
-    this.produtoParaExcluir = null;
+    if (this.salvando) return;
+    this.modalAberto = false;
+    this.erroFormulario = '';
   }
 
   salvarProduto(): void {
-    if (this.modoEdicao && this.novoProduto.id) {
-      this.produtoService.updateProduct(this.novoProduto.id, this.novoProduto).subscribe({
-        next: () => {
-          alert('Produto atualizado com sucesso!');
-          this.fecharModal();
-          this.carregarProdutos();
-        },
-        error: (err: unknown) => {
-          console.error('Erro ao atualizar produto:', err);
-          alert('Falha ao atualizar o produto.');
-        }
-      });
+    if (this.salvando) return;
+
+    const dados = {
+      ...this.produto,
+      name: this.produto.name.trim(),
+      description: this.produto.description.trim(),
+      barcode: this.produto.barcode.trim(),
+      category: this.produto.category.trim()
+    };
+
+    this.erroFormulario = '';
+    if (this.modoEdicao && dados.id === undefined) {
+      this.erroFormulario = 'Não foi possível identificar o produto para salvar as alterações.';
       return;
     }
 
-    this.produtoService.createProduct(this.novoProduto).subscribe({
+    this.salvando = true;
+    const requisicao = dados.id !== undefined
+      ? this.produtoService.updateProduct(dados.id, dados)
+      : this.produtoService.createProduct(dados);
+
+    requisicao.subscribe({
       next: () => {
-        alert('Produto cadastrado com sucesso!');
-        this.fecharModal();
+        this.salvando = false;
+        this.modalAberto = false;
         this.carregarProdutos();
       },
-      error: (err: unknown) => {
-        console.error('Erro ao salvar produto:', err);
-        alert('Falha ao cadastrar produto.');
+      error: () => {
+        this.salvando = false;
+        this.erroFormulario = 'Não foi possível salvar o produto. Confira os dados e tente novamente.';
       }
     });
   }
 
-  confirmarExclusao(): void {
-    if (!this.produtoParaExcluir?.id) {
-      console.error('ID do produto não foi encontrado.');
-      this.fecharModalExclusao();
+  abrirModalStatus(produto: Produto): void {
+    this.produtoParaAlterarStatus = produto;
+    this.modalStatusAberto = true;
+  }
+
+  fecharModalStatus(): void {
+    this.modalStatusAberto = false;
+    this.produtoParaAlterarStatus = null;
+  }
+
+  confirmarAlteracaoStatus(): void {
+    const id = this.produtoParaAlterarStatus?.id;
+    if (id === undefined) {
+      this.erro = 'Não foi possível identificar o produto para alterar o status.';
+      this.fecharModalStatus();
       return;
     }
 
-    this.produtoService.deleteProduct(this.produtoParaExcluir.id).subscribe({
+    this.produtoService.deleteProduct(id).subscribe({
       next: () => {
-        alert('Produto excluído com sucesso!');
-        this.fecharModalExclusao();
+        this.fecharModalStatus();
         this.carregarProdutos();
       },
-      error: (err: unknown) => {
-        console.error('Erro ao excluir produto:', err);
-        alert('Falha ao excluir produto.');
+      error: () => {
+        this.erro = 'Não foi possível alterar o status do produto. Tente novamente.';
+        this.fecharModalStatus();
       }
     });
   }
 
-  excluirProduto(id?: string): void {
-    const produto = this.produtos.find(p => p.id === id);
-    if (!produto) {
-      console.error('Produto não encontrado para exclusão.');
-      return;
-    }
-
-    this.abrirModalExclusao(produto);
+  private novoProdutoVazio(): Produto {
+    return {
+      name: '',
+      description: '',
+      barcode: '',
+      category: '',
+      minimumStock: 1,
+      active: true,
+      salePrice: 0,
+      costPrice: 0
+    };
   }
 }

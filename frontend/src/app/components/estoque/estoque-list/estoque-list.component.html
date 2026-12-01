@@ -1,161 +1,44 @@
-<div class="estoque-container">
-
+<main class="estoque-container">
   <div class="cabecalho">
-    <h1>Estoque</h1>
-
-    <div class="acoes-topo">
-
-      <div class="campo-busca">
-        <input
-          type="text"
-          placeholder="Buscar Produto..."
-          [(ngModel)]="termoBusca"
-        />
-
-        <span class="icone-busca"><i class="fas fa-magnifying-glass"></i></span>
-      </div>
-
-      <button class="btn-novo" (click)="novoProduto()">
-        <span>+</span>
-        Novo Produto
-      </button>
-
+    <div>
+      <p class="eyebrow">CONTROLE DE INVENTÁRIO</p>
+      <h1>Estoque</h1>
+      <p class="subtitulo">Consulte e gerencie os lotes dos seus produtos.</p>
     </div>
+    <button class="btn-novo" type="button" (click)="novoLote()"><span>+</span> Novo lote</button>
   </div>
 
+  <div class="barra-ferramentas">
+    <label class="campo-busca">
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" placeholder="Buscar por produto ou código do lote..." [(ngModel)]="termoBusca" aria-label="Buscar lotes">
+    </label>
+    <span class="contador">{{ lotesFiltrados.length }} {{ lotesFiltrados.length === 1 ? 'lote' : 'lotes' }}</span>
+  </div>
 
-  <div class="tabela-container">
-
+  <p class="mensagem erro" *ngIf="erro" role="alert">{{ erro }}</p>
+  <section class="tabela-container" aria-label="Lotes do estoque">
     <table>
-
       <thead>
-        <tr>
-          <th>Produto</th>
-          <th>Categoria</th>
-          <th>Quantidade</th>
-          <th>Valor</th>
-          <th>Status</th>
-          <th>Ações</th>
-        </tr>
+        <tr><th>Código do lote</th><th>Produto</th><th>Quantidade</th><th>Validade</th><th>Status</th><th class="col-acoes">Ações</th></tr>
       </thead>
-
       <tbody>
-
-        <tr *ngFor="let produto of produtosFiltrados">
-
-          <td>
-            <div class="produto-info">
-
-              <div class="avatar">
-                {{ produto.nome.charAt(0) }}
-              </div>
-
-              <div class="nome-container">
-
-                <span class="nome">
-                  {{ produto.nome }}
-                </span>
-
-                <span class="id">
-                  ID {{ produto.id }}
-                </span>
-
-              </div>
-
-            </div>
-          </td>
-
-          <td>
-            {{ produto.categoria }}
-          </td>
-
-          <td>
-            {{ produto.quantidade }}
-          </td>
-
-          <td>
-            {{ produto.valor | currency:'BRL':'symbol':'1.2-2' }}
-          </td>
-
-          <td>
-
-            <span
-              class="status"
-              [class.ativo]="produto.status === 'Ativo'"
-              [class.inativo]="produto.status === 'Inativo'"
-            >
-              <i class="fas fa-circle"></i> {{ produto.status }}
-            </span>
-
-          </td>
-
-          <td>
-
-            <div class="acoes">
-
-              <button
-                class="btn-status"
-                [class.ativo]="produto.status === 'Ativo'"
-                [class.inativo]="produto.status === 'Inativo'"
-                (click)="alterarStatus(produto)"
-                [title]="produto.status === 'Ativo'
-                  ? 'Desativar produto'
-                  : 'Ativar produto'"
-              >
-                <i class="fas fa-circle"></i>
-              </button>
-
-              <button
-                class="btn-editar"
-                (click)="editarProduto(produto)"
-                title="Editar"
-              >
-                <i class="fas fa-pen"></i>
-              </button>
-
-            </div>
-
-          </td>
-
+        <tr *ngIf="carregando"><td colspan="6" class="estado-vazio">Carregando estoque...</td></tr>
+        <tr *ngFor="let lote of lotesFiltrados">
+          <td><span class="codigo">{{ lote.batchCode }}</span><span class="id">Lote #{{ lote.id }}</span></td>
+          <td><span class="produto">{{ lote.productName }}</span></td>
+          <td><span class="quantidade">{{ lote.quantity }}</span> un.</td>
+          <td>{{ lote.expirationAt | date:'dd/MM/yyyy' }}</td>
+          <td><span class="status" [class.disponivel]="status(lote) === 'Disponível'" [class.vencido]="status(lote) === 'Vencido'" [class.esgotado]="status(lote) === 'Esgotado'"><i></i>{{ status(lote) }}</span></td>
+          <td class="col-acoes"><div class="acoes">
+            <button class="btn-acao editar" type="button" (click)="editarLote(lote)" [attr.aria-label]="'Editar lote ' + lote.batchCode" title="Editar lote"><i class="fas fa-pen"></i></button>
+            <button class="btn-acao excluir" type="button" (click)="excluirLote(lote)" [attr.aria-label]="'Excluir lote ' + lote.batchCode" title="Excluir lote"><i class="fas fa-trash"></i></button>
+          </div></td>
         </tr>
-
+        <tr *ngIf="!carregando && lotesFiltrados.length === 0"><td colspan="6" class="estado-vazio">{{ termoBusca ? 'Nenhum lote encontrado para essa busca.' : 'Ainda não há lotes cadastrados.' }}</td></tr>
       </tbody>
-
     </table>
+  </section>
+</main>
 
-  </div>
-
-
-  <div class="paginacao">
-
-    <button class="pagina seta">
-      ‹
-    </button>
-
-    <button class="pagina ativa">
-      1
-    </button>
-
-    <button class="pagina">
-      2
-    </button>
-
-    <button class="pagina">
-      3
-    </button>
-
-    <button class="pagina seta">
-      ›
-    </button>
-
-  </div>
-
-</div>
-
-<app-estoque-details
-  [modalAberto]="modalAberto"
-  [modoEdicao]="modoEdicao"
-  [produto]="produtoSelecionado"
-  (fechar)="fecharModal()"
-  (salvarProduto)="salvarProduto($event)">
-</app-estoque-details>
+<app-estoque-details [modalAberto]="modalAberto" [modoEdicao]="modoEdicao" [produtos]="produtos" [lote]="loteSelecionado" (fechar)="fecharModal()" (salvarLote)="salvarLote($event)"></app-estoque-details>

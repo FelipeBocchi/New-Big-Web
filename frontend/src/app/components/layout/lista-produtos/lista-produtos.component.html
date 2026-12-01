@@ -1,149 +1,171 @@
-<div class="content-wrapper">
-  <!-- Topo: Busca + Botão -->
-  <header class="top-bar">
-    <div class="search-box">
-      <input 
-        type="text" 
-        placeholder="Buscar Produto..." 
-        [ngModel]="termoBusca()" 
-        (ngModelChange)="termoBusca.set($event)"
-      />
-      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-    </div>
+<main class="produtos-container">
+  <div class="barra-superior">
+    <label class="campo-busca">
+      <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+      <input
+        type="search"
+        placeholder="Buscar Produto..."
+        aria-label="Buscar produtos"
+        [ngModel]="termoBusca"
+        (ngModelChange)="buscar($event)">
+    </label>
+    <button class="btn-novo" type="button" (click)="abrirModal()">Novo produto</button>
+  </div>
 
-    <button class="btn-novo" (click)="abrirModal()">Novo produto</button>
-  </header>
+  <p class="mensagem erro" *ngIf="erro" role="alert">{{ erro }}</p>
 
-  <!-- Tabela com Borda Azul -->
-  <div class="table-card">
-    <table class="products-table">
+  <section class="tabela-container" aria-label="Produtos cadastrados">
+    <table>
       <thead>
         <tr>
           <th>Nome</th>
-          <th>Codigo de barras</th>
+          <th>Código de barras</th>
           <th>Categoria</th>
           <th>Preço</th>
           <th>Status</th>
-          <th class="text-end">Ações</th>
+          <th class="col-acoes">Ações</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let prod of produtosFiltrados()">
-          <td class="fw-medium">{{ prod.name }}</td>
-          <td class="text-secondary">{{ prod.barCode || '—' }}</td>
-          <td class="text-secondary">{{ prod.category || '—' }}</td>
-          <td class="fw-medium">R${{ prod.salePrice ? prod.salePrice.toFixed(2).replace('.', ',') : '0,00' }}</td>
+        <tr *ngIf="carregando">
+          <td colspan="6" class="estado-vazio">Carregando produtos...</td>
+        </tr>
+        <tr *ngFor="let item of produtosDaPagina">
+          <td class="nome-produto">{{ item.name }}</td>
+          <td>{{ item.barcode }}</td>
+          <td>{{ item.category }}</td>
+          <td class="preco">{{ item.salePrice | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
           <td>
-            <span class="badge" [ngClass]="prod.status === 'Ativo' ? 'badge-ativo' : 'badge-inativo'">
-              <span class="dot"></span>
-              {{ prod.status || 'Ativo' }}
+            <span class="status" [class.ativo]="item.active" [class.inativo]="!item.active">
+              <i></i>{{ item.active ? 'Ativo' : 'Inativo' }}
             </span>
           </td>
-          <td>
-            <div class="d-flex justify-content-end gap-2">
-              <button class="btn-action btn-delete" (click)="excluirProduto(prod.id)" title="Excluir">
-                🗑️
+          <td class="col-acoes">
+            <div class="acoes">
+              <button
+                class="btn-acao status-toggle"
+                [class.reativar]="!item.active"
+                type="button"
+                (click)="abrirModalStatus(item)"
+                [attr.aria-label]="(item.active ? 'Inativar ' : 'Ativar ') + item.name"
+                [title]="item.active ? 'Inativar produto' : 'Ativar produto'">
+                <i class="fas" [class.fa-trash]="item.active" [class.fa-rotate-left]="!item.active" aria-hidden="true"></i>
               </button>
-              <button class="btn-action btn-edit" (click)="abrirModalEdicao(prod)" title="Editar">
-                ✏️
+              <button
+                class="btn-acao editar"
+                type="button"
+                (click)="editarProduto(item)"
+                [attr.aria-label]="'Editar ' + item.name"
+                title="Editar produto">
+                <i class="fas fa-pen" aria-hidden="true"></i>
               </button>
             </div>
           </td>
         </tr>
+        <tr *ngIf="!carregando && produtosFiltrados.length === 0">
+          <td colspan="6" class="estado-vazio">
+            {{ termoBusca ? 'Nenhum produto encontrado para essa busca.' : 'Ainda não há produtos cadastrados.' }}
+          </td>
+        </tr>
       </tbody>
     </table>
-  </div>
+  </section>
 
-  <!-- Paginação -->
-  <footer class="pagination">
-    <button class="page-btn">&lt;</button>
-    <button class="page-btn active">1</button>
-    <button class="page-btn">2</button>
-    <button class="page-btn">3</button>
-    <button class="page-btn">&gt;</button>
-  </footer>
+  <nav class="paginacao" aria-label="Paginação de produtos" *ngIf="totalPaginas > 1">
+    <button type="button" class="pagina" aria-label="Página anterior" [disabled]="paginaAtual === 1" (click)="paginaAtual = paginaAtual - 1">
+      <i class="fas fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <button
+      type="button"
+      class="pagina"
+      *ngFor="let pagina of paginas"
+      [class.selecionada]="paginaAtual === pagina"
+      [attr.aria-current]="paginaAtual === pagina ? 'page' : null"
+      (click)="paginaAtual = pagina">{{ pagina }}</button>
+    <button type="button" class="pagina" aria-label="Próxima página" [disabled]="paginaAtual === totalPaginas" (click)="paginaAtual = paginaAtual + 1">
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    </button>
+  </nav>
+</main>
 
-</div>
-
-<!-- Modal de confirmação de exclusão -->
-<div class="modal-backdrop" *ngIf="showDeleteModal">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Confirmar exclusão</h5>
-        <button type="button" class="btn-close" (click)="fecharModalExclusao()">✕</button>
+<div class="produto-modal-backdrop" *ngIf="modalAberto" (click)="fecharModal()" (keydown.escape)="fecharModal()">
+  <section class="produto-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal" (click)="$event.stopPropagation()">
+    <header class="modal-cabecalho">
+      <div>
+        <p class="eyebrow">CATÁLOGO DE PRODUTOS</p>
+        <h2 id="titulo-modal">{{ modoEdicao ? 'Editar produto' : 'Novo produto' }}</h2>
       </div>
+      <button type="button" class="fechar-modal" aria-label="Fechar" (click)="fecharModal()">×</button>
+    </header>
 
-      <div class="modal-body">
-        <p>Tem certeza que deseja excluir o produto <strong>{{ produtoParaExcluir?.name }}</strong>?</p>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="fecharModalExclusao()">Cancelar</button>
-        <button type="button" class="btn btn-danger" (click)="confirmarExclusao()">Excluir</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal de Cadastro de Produto -->
-<div class="modal-backdrop" *ngIf="showModal">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">{{ modoEdicao ? 'Editar Produto' : 'Cadastrar Novo Produto' }}</h5>
-        <button type="button" class="btn-close" (click)="fecharModal()">✕</button>
-      </div>
-      
-      <form (ngSubmit)="salvarProduto()">
-        <div class="modal-body">
-          <div class="form-group mb-3">
-            <label>Nome do Produto</label>
-            <input type="text" class="form-control" [(ngModel)]="novoProduto.name" name="name" required />
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Código de Barras</label>
-            <input type="text" class="form-control" [(ngModel)]="novoProduto.barCode" name="barCode" />
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Categoria</label>
-            <input type="text" class="form-control" [(ngModel)]="novoProduto.category" name="category" />
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Descrição</label>
-            <textarea class="form-control" rows="3" [(ngModel)]="novoProduto.description" name="description"></textarea>
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Preço de Custo (R$)</label>
-            <input type="number" step="0.01" class="form-control" [(ngModel)]="novoProduto.costPrice" name="costPrice" required />
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Preço de Venda (R$)</label>
-            <input type="number" step="0.01" class="form-control" [(ngModel)]="novoProduto.salePrice" name="salePrice" required />
-          </div>
-
-          <div class="form-group mb-3">
-            <label>Status</label>
-            <select class="form-control" [(ngModel)]="novoProduto.status" name="status">
-              <option value="Ativo">Ativo</option>
-              <option value="Inativo">Inativo</option>
+    <form #formProduto="ngForm" (ngSubmit)="salvarProduto()">
+      <div class="modal-conteudo">
+        <p class="mensagem erro" *ngIf="erroFormulario" role="alert">{{ erroFormulario }}</p>
+        <label class="campo">
+          <span>Nome do produto</span>
+          <input name="name" [(ngModel)]="produto.name" required maxlength="150" autocomplete="off">
+        </label>
+        <div class="linha-campos">
+          <label class="campo">
+            <span>Código de barras</span>
+            <input name="barcode" [(ngModel)]="produto.barcode" required maxlength="255" autocomplete="off">
+          </label>
+          <label class="campo">
+            <span>Categoria</span>
+            <input name="category" [(ngModel)]="produto.category" required maxlength="150" autocomplete="off">
+          </label>
+        </div>
+        <label class="campo">
+          <span>Descrição</span>
+          <textarea name="description" [(ngModel)]="produto.description" required maxlength="200" rows="2"></textarea>
+        </label>
+        <div class="linha-campos">
+          <label class="campo">
+            <span>Preço de custo</span>
+            <input name="costPrice" type="number" [(ngModel)]="produto.costPrice" min="0.01" step="0.01" required>
+          </label>
+          <label class="campo">
+            <span>Preço de venda</span>
+            <input name="salePrice" type="number" [(ngModel)]="produto.salePrice" min="0.01" step="0.01" required>
+          </label>
+        </div>
+        <div class="linha-campos">
+          <label class="campo">
+            <span>Estoque mínimo</span>
+            <input name="minimumStock" type="number" [(ngModel)]="produto.minimumStock" min="1" step="1" required>
+          </label>
+          <label class="campo">
+            <span>Status</span>
+            <select name="active" [(ngModel)]="produto.active">
+              <option [ngValue]="true">Ativo</option>
+              <option [ngValue]="false">Inativo</option>
             </select>
-          </div>
+          </label>
         </div>
+      </div>
+      <footer class="modal-acoes">
+        <button type="button" class="btn-secundario" [disabled]="salvando" (click)="fecharModal()">Cancelar</button>
+        <button type="submit" class="btn-salvar" [disabled]="formProduto.invalid || salvando">
+          {{ salvando ? 'Salvando...' : (modoEdicao ? 'Salvar alterações' : 'Cadastrar produto') }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="fecharModal()">Cancelar</button>
-          <button type="submit" class="btn btn-primary">{{ modoEdicao ? 'Salvar Alterações' : 'Salvar Produto' }}</button>
-        </div>
-      </form>
-    </div>
-  </div>
+<div class="produto-modal-backdrop" *ngIf="modalStatusAberto && produtoParaAlterarStatus" (click)="fecharModalStatus()">
+  <section class="produto-modal produto-modal-confirmacao" role="dialog" aria-modal="true" aria-labelledby="titulo-status" (click)="$event.stopPropagation()">
+    <header class="modal-cabecalho">
+      <div>
+        <p class="eyebrow">STATUS DO PRODUTO</p>
+        <h2 id="titulo-status">{{ produtoParaAlterarStatus.active ? 'Inativar produto?' : 'Ativar produto?' }}</h2>
+      </div>
+      <button type="button" class="fechar-modal" aria-label="Fechar" (click)="fecharModalStatus()">×</button>
+    </header>
+    <p>O produto <strong>{{ produtoParaAlterarStatus.name }}</strong> será {{ produtoParaAlterarStatus.active ? 'inativado' : 'ativado' }}.</p>
+    <footer class="modal-acoes">
+      <button type="button" class="btn-secundario" (click)="fecharModalStatus()">Cancelar</button>
+      <button type="button" class="btn-salvar" (click)="confirmarAlteracaoStatus()">Confirmar</button>
+    </footer>
+  </section>
 </div>
