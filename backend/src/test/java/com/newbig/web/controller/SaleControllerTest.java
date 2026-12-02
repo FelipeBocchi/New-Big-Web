@@ -1,12 +1,17 @@
 package com.newbig.web.controller;
 
+import com.newbig.web.config.infra.security.EmployeeUserDetails;
 import com.newbig.web.controller.sale.SaleController;
 import com.newbig.web.controller.sale.dto.SaleAddRequest;
 import com.newbig.web.controller.sale.dto.SaleCloseRequest;
+import com.newbig.web.controller.sale.dto.SaleDetailsResponse;
 import com.newbig.web.controller.sale.dto.SaleOpenRequest;
+import com.newbig.web.entity.CashDailyLog;
 import com.newbig.web.entity.Customer;
 import com.newbig.web.entity.Employee;
+import com.newbig.web.entity.Product;
 import com.newbig.web.entity.Sale;
+import com.newbig.web.entity.SaleItem;
 import com.newbig.web.enums.PaymentMethod;
 import com.newbig.web.enums.SaleStatus;
 import com.newbig.web.exception.GlobalExceptionHandler;
@@ -26,12 +31,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(SaleController.class)
 @Import(GlobalExceptionHandler.class)
-class SaleControllerTest {
+class SaleControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,8 +54,12 @@ class SaleControllerTest {
         customer.setId(1L);
         customer.setName("João Cliente");
 
+        CashDailyLog cash = new CashDailyLog();
+        cash.setId(1L);
+
         Sale sale = new Sale();
         sale.setId(1L);
+        sale.setCashier(cash);
         sale.setSubtotal(BigDecimal.valueOf(100.00));
         sale.setDiscount(BigDecimal.valueOf(10.00));
         sale.setTotal(BigDecimal.valueOf(90.00));
@@ -141,6 +151,7 @@ class SaleControllerTest {
                         .content(jsonSaleCloseRequest()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.cashId").value(1))
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.paymentMethod").value("PIX"))
                 .andExpect(jsonPath("$.total").value(90.00));
@@ -174,10 +185,55 @@ class SaleControllerTest {
         mockMvc.perform(get("/api/sale"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].cashId").value(1))
                 .andExpect(jsonPath("$[0].customerName").value("João Cliente"))
                 .andExpect(jsonPath("$[0].employeeName").value("Carlos Vendedor"));
 
         verify(saleService).findAll();
+    }
+
+    @Test
+    void deveRetornarDetalhesDaVendaComSeuCaixaEItens() throws Exception {
+        Sale venda = criarSaleModel();
+        Product produto = new Product();
+        produto.setName("Casquinha");
+        SaleItem item = new SaleItem();
+        item.setId(1L);
+        item.setProduct(produto);
+        item.setQuantity(2);
+        item.setUnitPrice(new BigDecimal("50.00"));
+        item.setTotal(new BigDecimal("100.00"));
+        venda.addSaleItem(item);
+        when(saleService.findDetails(1L)).thenReturn(SaleDetailsResponse.de(venda));
+
+        mockMvc.perform(get("/api/sale/{id}", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cashId").value(1))
+                .andExpect(jsonPath("$.items[0].productName").value("Casquinha"))
+                .andExpect(jsonPath("$.items[0].quantity").value(2));
+    }
+
+    @Test
+    void deveCancelarVendaComFuncionarioAutenticado() throws Exception {
+        Sale vendaCancelada = criarSaleModel();
+        vendaCancelada.setStatus(SaleStatus.CANCELLED);
+        Employee operador = new Employee();
+        operador.setId(7L);
+        operador.setEmail("operador@example.test");
+        operador.setPassword("senha-de-teste");
+        operador.setActive(true);
+        when(saleService.cancel(1L, 1L, 7L)).thenReturn(vendaCancelada);
+
+        mockMvc.perform(post("/api/sale/{id}/cancel", 1L)
+                        .with(user(new EmployeeUserDetails(operador)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"cashId": 1}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        verify(saleService).cancel(1L, 1L, 7L);
     }
 
     @Test

@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CustomerController.class)
 @Import(GlobalExceptionHandler.class)
-class CustomerControllerTest {
+class CustomerControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;

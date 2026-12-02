@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(CashDailyController.class)
 @Import(GlobalExceptionHandler.class)
-class CashDailyControllerTest {
+class CashDailyControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;

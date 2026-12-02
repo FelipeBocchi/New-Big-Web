@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(BatchController.class)
 @Import(GlobalExceptionHandler.class)
-class BatchControllerTest {
+class BatchControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -61,7 +61,7 @@ class BatchControllerTest {
                   "quantity": 100,
                   "productId": 1,
                   "employeeId": 1,
-                  "expirationAt": "2027-12-31"
+                  "expirationAt": "%s"
                 }
                 """.formatted(LocalDate.now().plusDays(30));
     }

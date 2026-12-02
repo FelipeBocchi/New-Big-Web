@@ -9,6 +9,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -16,12 +18,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest(EmployeeController.class)
-class EmployeeControllerTest {
+@WithMockUser(roles = "ADMIN")
+class EmployeeControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -111,6 +115,24 @@ class EmployeeControllerTest {
         mockMvc.perform(get("/api/employee"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Maria"));
+    }
+
+    @Test
+    @WithMockUser(roles = "CASHIER")
+    void deveBloquearListagemParaFuncionarioSemPapelDeAdministrador() throws Exception {
+        mockMvc.perform(get("/api/employee"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @WithAnonymousUser
+    void deveExigirAutenticacaoParaListarFuncionarios() throws Exception {
+        mockMvc.perform(get("/api/employee"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(service);
     }
 
     @Test

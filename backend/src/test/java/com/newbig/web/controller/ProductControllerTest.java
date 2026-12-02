@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest(ProductController.class)
-class ProductControllerTest {
+class ProductControllerTest extends AuthenticatedControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
