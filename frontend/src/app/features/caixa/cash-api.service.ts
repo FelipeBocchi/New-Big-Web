@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map } from 'rxjs';
 import { API_BASE_URL } from '../../core/services/api';
+import { environment } from '../../../environments/environment';
 
 export interface CashSession {
   id: number;
@@ -38,7 +39,7 @@ interface OpenCashResponse {
 @Injectable({ providedIn: 'root' })
 export class CashApiService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${API_BASE_URL}/cash`;
+  private readonly url = `${environment.SERVIDOR}${API_BASE_URL}/cash`;
 
   list() {
     return this.http.get<CashSession[]>(this.url);

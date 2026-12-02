@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Employee } from '../../models/employees/employee';
 import { API_BASE_URL } from '../../core/services/api';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -11,7 +12,7 @@ export class FuncionarioService {
 
   http = inject(HttpClient);
 
-  API = `${API_BASE_URL}/employee`;
+  API = `${environment.SERVIDOR}${API_BASE_URL}/employee`;
 
   constructor() { }
 

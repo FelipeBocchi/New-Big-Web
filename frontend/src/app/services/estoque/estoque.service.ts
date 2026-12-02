@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/services/api';
+import { environment } from '../../../environments/environment';
 
 export interface Lote {
   id: number;
@@ -25,7 +26,7 @@ export interface LoteRequest {
 @Injectable({ providedIn: 'root' })
 export class EstoqueService {
   private readonly http = inject(HttpClient);
-  API = `${API_BASE_URL}/employee`;
+  API = `${environment.SERVIDOR}${API_BASE_URL}/batch`;
 
   listar(): Observable<Lote[]> {
     return this.http.get<Lote[]>(this.API);

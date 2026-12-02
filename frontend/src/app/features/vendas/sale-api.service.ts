@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { map } from 'rxjs';
 import { API_BASE_URL } from '../../core/services/api';
 import { PaymentMethod, SaleDetails, SaleItemInput, SaleProduct, SaleSummary } from './sale.types';
+import { environment } from '../../../environments/environment';
 
 interface OpenSaleRequest {
   cashId: number;
@@ -15,7 +16,7 @@ type OpenSaleResponse = Omit<SaleSummary, 'cashId' | 'paymentMethod'>;
 @Injectable({ providedIn: 'root' })
 export class SaleApiService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${API_BASE_URL}/sale`;
+  private readonly url = `${environment.SERVIDOR}${API_BASE_URL}/sale`;
 
   list() {
     return this.http.get<SaleSummary[]>(this.url);

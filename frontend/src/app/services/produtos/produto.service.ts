@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/services/api';
+import { environment } from '../../../environments/environment';
 
 export interface Produto {
   id?: number;
@@ -20,7 +21,7 @@ export interface Produto {
 @Injectable({ providedIn: 'root' })
 export class ProdutoService {
   private readonly http = inject(HttpClient);
-  API = `${API_BASE_URL}/product`;;
+  API = `${environment.SERVIDOR}${API_BASE_URL}/product`;;
 
   getAllProducts(): Observable<Produto[]> {
     return this.http.get<Produto[]>(this.API);
