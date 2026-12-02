@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/cash")
-@CrossOrigin("http://localhost:8081")
+@CrossOrigin("*")
 public class CashDailyController {
 
     private final CashDailyService service;

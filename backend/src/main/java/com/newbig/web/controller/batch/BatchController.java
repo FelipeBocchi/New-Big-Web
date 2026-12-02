@@ -16,7 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/batch")
-@CrossOrigin("http://localhost:8081")
+@CrossOrigin("*")
 public class BatchController {
 
     private final BatchService service;

@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/sale")
-@CrossOrigin("http://localhost:8081")
+@CrossOrigin("*")
 public class SaleController {
 
     private final SaleService service;
